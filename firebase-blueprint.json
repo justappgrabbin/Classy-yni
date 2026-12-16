@@ -1,0 +1,193 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's Human Design profile, SkillMesh capabilities, and Digital Twin objective.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Display name." },
+        "hdType": {
+          "type": "string",
+          "enum": ["Generator", "Manifesting Generator", "Projector", "Manifestor", "Reflector"]
+        },
+        "authority": { "type": "string", "description": "Inner Authority (e.g. Sacral, Emotional)." },
+        "profileLine": { "type": "string", "description": "Profile line (e.g. 4/6, 1/3)." },
+        "definedCenters": { "type": "array", "description": "Up to 9 defined Human Design centers." },
+        "skillsHave": { "type": "array", "description": "Demonstrated skills in SkillMesh." },
+        "skillsSeeking": { "type": "array", "description": "Skills user wants to develop." },
+        "interests": { "type": "array", "description": "RIASEC / creative interests." },
+        "twinObjective": { "type": "string", "description": "Current objective for Digital Twin and ReWARD." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "hdType", "authority", "profileLine", "definedCenters", "skillsHave", "skillsSeeking", "interests", "twinObjective", "createdAt", "updatedAt"]
+    },
+    "LivingExperiment": {
+      "title": "LivingExperiment",
+      "description": "Private Living Experiment log entry testing Human Design strategy and authority in lived experience.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "hypothesis": { "type": "string" },
+        "hdLens": { "type": "string" },
+        "observation": { "type": "string" },
+        "outcomeTag": { "type": "string", "enum": ["ALIGNED", "FRICTION", "INSIGHT", "OPEN"] },
+        "consentShared": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "hypothesis", "hdLens", "observation", "outcomeTag", "consentShared", "createdAt", "updatedAt"]
+    },
+    "CultivationItem": {
+      "title": "CultivationItem",
+      "description": "Private Personal Cultivation Garden item with WOOP Mental Contrasting, Implementation Intentions, and ReWARD feedback.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["INTENTION", "SKILL_SEED", "EXPERIMENT", "ACCOMPLISHMENT", "REWARD_QUEST"] },
+        "woopWish": { "type": "string" },
+        "woopOutcome": { "type": "string" },
+        "woopObstacle": { "type": "string" },
+        "ifThenPlan": { "type": "string" },
+        "onetCode": { "type": "string" },
+        "growthStage": { "type": "integer" },
+        "rewardHelpfulness": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "growthStage", "rewardHelpfulness", "createdAt", "updatedAt"]
+    },
+    "RewardSession": {
+      "title": "RewardSession",
+      "description": "Persisted ReWARD Engine activity generation, O*NET skill paths, and helpfulness feedback loop.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "goalPrompt": { "type": "string" },
+        "twinActivities": { "type": "array" },
+        "recommendedOnetPaths": { "type": "array" },
+        "recommendedComplements": { "type": "string" },
+        "ifThenPlan": { "type": "string" },
+        "mentalContrastObstacle": { "type": "string" },
+        "helpfulnessScore": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "goalPrompt", "twinActivities", "recommendedOnetPaths", "recommendedComplements", "ifThenPlan", "mentalContrastObstacle", "helpfulnessScore", "createdAt", "updatedAt"]
+    },
+    "ExchangePost": {
+      "title": "ExchangePost",
+      "description": "Community Exchange & Apprenticeship post for Needs, Offers, Learning Quests, and Apprenticeships.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorHdType": { "type": "string" },
+        "authorProfile": { "type": "string" },
+        "kind": { "type": "string", "enum": ["NEED", "OFFER", "LEARN", "APPRENTICESHIP"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "skillTags": { "type": "array" },
+        "onetDomain": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["COMMUNITY", "PAUSED"] },
+        "participantCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorName", "authorHdType", "authorProfile", "kind", "title", "description", "skillTags", "onetDomain", "visibility", "participantCount", "createdAt", "updatedAt"]
+    },
+    "SharedDiscovery": {
+      "title": "SharedDiscovery",
+      "description": "Consented Living Experiment discovery shared with community participants.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorHdType": { "type": "string" },
+        "hdLens": { "type": "string" },
+        "hypothesis": { "type": "string" },
+        "insight": { "type": "string" },
+        "outcomeTag": { "type": "string", "enum": ["ALIGNED", "FRICTION", "INSIGHT", "OPEN"] },
+        "visibility": { "type": "string", "enum": ["COMMUNITY", "RETRACTED"] },
+        "resonanceCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorName", "authorHdType", "hdLens", "hypothesis", "insight", "outcomeTag", "visibility", "resonanceCount", "createdAt", "updatedAt"]
+    },
+    "RelationshipLab": {
+      "title": "RelationshipLab",
+      "description": "Dual-perspective Relationship Laboratory session preserving both perspectives intact.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "title": { "type": "string" },
+        "partnerName": { "type": "string" },
+        "partnerHdType": { "type": "string" },
+        "situation": { "type": "string" },
+        "perspectiveA": { "type": "string" },
+        "perspectiveB": { "type": "string" },
+        "bridgeAgreement": { "type": "string" },
+        "aiSynthesis": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "memberUids", "title", "partnerName", "partnerHdType", "situation", "perspectiveA", "perspectiveB", "bridgeAgreement", "aiSynthesis", "createdAt", "updatedAt"]
+    },
+    "SocialEvent": {
+      "title": "SocialEvent",
+      "description": "Community Social Experience (concerts, workshops, games, collaborative art, study circles).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "hostName": { "type": "string" },
+        "category": { "type": "string", "enum": ["CONCERT", "WORKSHOP", "GAME", "COLLAB_ART", "STUDY_CIRCLE", "GATHERING"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "whenWhere": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["COMMUNITY", "CANCELLED"] },
+        "attendeeUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "hostName", "category", "title", "description", "whenWhere", "visibility", "attendeeUids", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, Human Design blueprint, and SkillMesh state."
+    },
+    "/users/{userId}/experiments/{experimentId}": {
+      "schema": { "$ref": "#/entities/LivingExperiment" },
+      "description": "User's private Living Experiment log entries."
+    },
+    "/users/{userId}/cultivation_items/{itemId}": {
+      "schema": { "$ref": "#/entities/CultivationItem" },
+      "description": "User's private Personal Cultivation Garden items."
+    },
+    "/users/{userId}/reward_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/RewardSession" },
+      "description": "User's ReWARD Engine simulation sessions and helpfulness feedback."
+    },
+    "/exchange_posts/{postId}": {
+      "schema": { "$ref": "#/entities/ExchangePost" },
+      "description": "The Exchange & Apprenticeships community board."
+    },
+    "/shared_discoveries/{discoveryId}": {
+      "schema": { "$ref": "#/entities/SharedDiscovery" },
+      "description": "Consented Living Experiment discoveries shared with the community."
+    },
+    "/relationship_labs/{labId}": {
+      "schema": { "$ref": "#/entities/RelationshipLab" },
+      "description": "Dual-perspective Relationship Laboratory sessions."
+    },
+    "/social_events/{eventId}": {
+      "schema": { "$ref": "#/entities/SocialEvent" },
+      "description": "Community Social Experiences and gatherings."
+    }
+  }
+}

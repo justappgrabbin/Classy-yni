@@ -1,0 +1,6 @@
+{
+  "name": "You-N-I-Verse",
+  "description": "Human Design self-cultivation social network featuring The Exchange, Possibilities Explorer, Living Experiment, Relationship Lab, SkillMesh Apprenticeships, Personal Cultivation Garden, Social Experiences, and ReWARD Engine.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,308 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringList(arr, maxCount) {
+      return arr is list && arr.size() <= maxCount && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // 3. Entity validators
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.hdType in ['Generator', 'Manifesting Generator', 'Projector', 'Manifestor', 'Reflector'] &&
+             data.authority is string && data.authority.size() >= 1 && data.authority.size() <= 40 &&
+             data.profileLine is string && data.profileLine.size() >= 1 && data.profileLine.size() <= 20 &&
+             isValidStringList(data.definedCenters, 9) &&
+             isValidStringList(data.skillsHave, 12) &&
+             isValidStringList(data.skillsSeeking, 12) &&
+             isValidStringList(data.interests, 12) &&
+             data.twinObjective is string && data.twinObjective.size() <= 240 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLivingExperiment(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.hypothesis is string && data.hypothesis.size() >= 1 && data.hypothesis.size() <= 200 &&
+             data.hdLens is string && data.hdLens.size() >= 1 && data.hdLens.size() <= 80 &&
+             data.observation is string && data.observation.size() >= 1 && data.observation.size() <= 1000 &&
+             data.outcomeTag in ['ALIGNED', 'FRICTION', 'INSIGHT', 'OPEN'] &&
+             data.consentShared is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCultivationItem(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.category in ['INTENTION', 'SKILL_SEED', 'EXPERIMENT', 'ACCOMPLISHMENT', 'REWARD_QUEST'] &&
+             (!('woopWish' in data) || (data.woopWish is string && data.woopWish.size() <= 300)) &&
+             (!('woopOutcome' in data) || (data.woopOutcome is string && data.woopOutcome.size() <= 300)) &&
+             (!('woopObstacle' in data) || (data.woopObstacle is string && data.woopObstacle.size() <= 300)) &&
+             (!('ifThenPlan' in data) || (data.ifThenPlan is string && data.ifThenPlan.size() <= 400)) &&
+             (!('onetCode' in data) || (data.onetCode is string && data.onetCode.size() <= 30)) &&
+             data.growthStage is int && data.growthStage >= 1 && data.growthStage <= 4 &&
+             data.rewardHelpfulness is int && data.rewardHelpfulness >= 0 && data.rewardHelpfulness <= 5 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRewardSession(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.goalPrompt is string && data.goalPrompt.size() >= 1 && data.goalPrompt.size() <= 400 &&
+             isValidStringList(data.twinActivities, 8) &&
+             isValidStringList(data.recommendedOnetPaths, 6) &&
+             data.recommendedComplements is string && data.recommendedComplements.size() <= 600 &&
+             data.ifThenPlan is string && data.ifThenPlan.size() <= 500 &&
+             data.mentalContrastObstacle is string && data.mentalContrastObstacle.size() <= 400 &&
+             data.helpfulnessScore is int && data.helpfulnessScore >= 0 && data.helpfulnessScore <= 5 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidExchangePost(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             data.authorHdType is string && data.authorHdType.size() >= 1 && data.authorHdType.size() <= 40 &&
+             data.authorProfile is string && data.authorProfile.size() >= 1 && data.authorProfile.size() <= 20 &&
+             data.kind in ['NEED', 'OFFER', 'LEARN', 'APPRENTICESHIP'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 800 &&
+             isValidStringList(data.skillTags, 8) &&
+             data.onetDomain is string && data.onetDomain.size() <= 80 &&
+             data.visibility in ['COMMUNITY', 'PAUSED'] &&
+             data.participantCount is int && data.participantCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSharedDiscovery(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             data.authorHdType is string && data.authorHdType.size() >= 1 && data.authorHdType.size() <= 40 &&
+             data.hdLens is string && data.hdLens.size() >= 1 && data.hdLens.size() <= 80 &&
+             data.hypothesis is string && data.hypothesis.size() >= 1 && data.hypothesis.size() <= 200 &&
+             data.insight is string && data.insight.size() >= 1 && data.insight.size() <= 800 &&
+             data.outcomeTag in ['ALIGNED', 'FRICTION', 'INSIGHT', 'OPEN'] &&
+             data.visibility in ['COMMUNITY', 'RETRACTED'] &&
+             data.resonanceCount is int && data.resonanceCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRelationshipLab(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 2 &&
+             data.memberUids[0] is string &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.partnerName is string && data.partnerName.size() >= 1 && data.partnerName.size() <= 60 &&
+             data.partnerHdType is string && data.partnerHdType.size() >= 1 && data.partnerHdType.size() <= 40 &&
+             data.situation is string && data.situation.size() >= 1 && data.situation.size() <= 600 &&
+             data.perspectiveA is string && data.perspectiveA.size() >= 1 && data.perspectiveA.size() <= 800 &&
+             data.perspectiveB is string && data.perspectiveB.size() <= 800 &&
+             data.bridgeAgreement is string && data.bridgeAgreement.size() <= 800 &&
+             data.aiSynthesis is string && data.aiSynthesis.size() <= 1200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSocialEvent(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 60 &&
+             data.category in ['CONCERT', 'WORKSHOP', 'GAME', 'COLLAB_ART', 'STUDY_CIRCLE', 'GATHERING'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 600 &&
+             data.whenWhere is string && data.whenWhere.size() >= 1 && data.whenWhere.size() <= 160 &&
+             data.visibility in ['COMMUNITY', 'CANCELLED'] &&
+             isValidStringList(data.attendeeUids, 50) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 4. User Profile & Private Subcollections
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isValidId(userId) && isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'hdType', 'authority', 'profileLine', 'definedCenters', 'skillsHave', 'skillsSeeking', 'interests', 'twinObjective', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'hdType', 'authority', 'profileLine', 'definedCenters', 'skillsHave', 'skillsSeeking', 'interests', 'twinObjective', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+      allow update: if isValidId(userId) && isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'hdType', 'authority', 'profileLine', 'definedCenters', 'skillsHave', 'skillsSeeking', 'interests', 'twinObjective', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /experiments/{experimentId} {
+        allow get: if isValidId(experimentId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(experimentId) && isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'hypothesis', 'hdLens', 'observation', 'outcomeTag', 'consentShared', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'hypothesis', 'hdLens', 'observation', 'outcomeTag', 'consentShared', 'createdAt', 'updatedAt']) &&
+                         isValidLivingExperiment(incoming());
+        allow update: if isValidId(experimentId) && isOwner(userId) &&
+                         isValidLivingExperiment(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['hypothesis', 'hdLens', 'observation', 'outcomeTag', 'consentShared', 'updatedAt']);
+        allow delete: if isValidId(experimentId) && isOwner(userId);
+      }
+
+      match /cultivation_items/{itemId} {
+        allow get: if isValidId(itemId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(itemId) && isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'category', 'growthStage', 'rewardHelpfulness', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'category', 'woopWish', 'woopOutcome', 'woopObstacle', 'ifThenPlan', 'onetCode', 'growthStage', 'rewardHelpfulness', 'createdAt', 'updatedAt']) &&
+                         isValidCultivationItem(incoming());
+        allow update: if isValidId(itemId) && isOwner(userId) &&
+                         isValidCultivationItem(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'woopWish', 'woopOutcome', 'woopObstacle', 'ifThenPlan', 'onetCode', 'growthStage', 'rewardHelpfulness', 'updatedAt']);
+        allow delete: if isValidId(itemId) && isOwner(userId);
+      }
+
+      match /reward_sessions/{sessionId} {
+        allow get: if isValidId(sessionId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(sessionId) && isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'goalPrompt', 'twinActivities', 'recommendedOnetPaths', 'recommendedComplements', 'ifThenPlan', 'mentalContrastObstacle', 'helpfulnessScore', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'goalPrompt', 'twinActivities', 'recommendedOnetPaths', 'recommendedComplements', 'ifThenPlan', 'mentalContrastObstacle', 'helpfulnessScore', 'createdAt', 'updatedAt']) &&
+                         isValidRewardSession(incoming());
+        allow update: if isValidId(sessionId) && isOwner(userId) &&
+                         isValidRewardSession(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['helpfulnessScore', 'updatedAt']);
+        allow delete: if isValidId(sessionId) && isOwner(userId);
+      }
+    }
+
+    // 5. The Exchange & Apprenticeships
+    match /exchange_posts/{postId} {
+      allow get: if isValidId(postId) && isSignedIn() &&
+                    (existing().userId == request.auth.uid || existing().visibility == 'COMMUNITY');
+      allow list: if isSignedIn() &&
+                     (existing().userId == request.auth.uid || existing().visibility == 'COMMUNITY');
+      allow create: if isValidId(postId) && isSignedIn() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().participantCount == 0 &&
+                       incoming().keys().hasAll(['userId', 'authorName', 'authorHdType', 'authorProfile', 'kind', 'title', 'description', 'skillTags', 'onetDomain', 'visibility', 'participantCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'authorName', 'authorHdType', 'authorProfile', 'kind', 'title', 'description', 'skillTags', 'onetDomain', 'visibility', 'participantCount', 'createdAt', 'updatedAt']) &&
+                       isValidExchangePost(incoming());
+      allow update: if isValidId(postId) && isSignedIn() &&
+                       isValidExchangePost(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (existing().userId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['kind', 'title', 'description', 'skillTags', 'onetDomain', 'visibility', 'updatedAt'])) ||
+                         (existing().visibility == 'COMMUNITY' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['participantCount', 'updatedAt']) &&
+                          incoming().participantCount == existing().participantCount + 1)
+                       );
+      allow delete: if isValidId(postId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // 6. Consented Shared Living Experiment Discoveries
+    match /shared_discoveries/{discoveryId} {
+      allow get: if isValidId(discoveryId) && isSignedIn() &&
+                    (existing().userId == request.auth.uid || existing().visibility == 'COMMUNITY');
+      allow list: if isSignedIn() &&
+                     (existing().userId == request.auth.uid || existing().visibility == 'COMMUNITY');
+      allow create: if isValidId(discoveryId) && isSignedIn() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().resonanceCount == 0 &&
+                       incoming().keys().hasAll(['userId', 'authorName', 'authorHdType', 'hdLens', 'hypothesis', 'insight', 'outcomeTag', 'visibility', 'resonanceCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'authorName', 'authorHdType', 'hdLens', 'hypothesis', 'insight', 'outcomeTag', 'visibility', 'resonanceCount', 'createdAt', 'updatedAt']) &&
+                       isValidSharedDiscovery(incoming());
+      allow update: if isValidId(discoveryId) && isSignedIn() &&
+                       isValidSharedDiscovery(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (existing().userId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['hdLens', 'hypothesis', 'insight', 'outcomeTag', 'visibility', 'updatedAt'])) ||
+                         (existing().visibility == 'COMMUNITY' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['resonanceCount', 'updatedAt']) &&
+                          incoming().resonanceCount == existing().resonanceCount + 1)
+                       );
+      allow delete: if isValidId(discoveryId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // 7. Relationship Laboratory (dual-perspective workspaces)
+    match /relationship_labs/{labId} {
+      allow get: if isValidId(labId) && isSignedIn() && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+      allow create: if isValidId(labId) && isSignedIn() &&
+                       incoming().ownerId == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().keys().hasAll(['ownerId', 'memberUids', 'title', 'partnerName', 'partnerHdType', 'situation', 'perspectiveA', 'perspectiveB', 'bridgeAgreement', 'aiSynthesis', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'memberUids', 'title', 'partnerName', 'partnerHdType', 'situation', 'perspectiveA', 'perspectiveB', 'bridgeAgreement', 'aiSynthesis', 'createdAt', 'updatedAt']) &&
+                       isValidRelationshipLab(incoming());
+      allow update: if isValidId(labId) && isSignedIn() &&
+                       request.auth.uid in existing().memberUids &&
+                       isValidRelationshipLab(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'partnerName', 'partnerHdType', 'situation', 'perspectiveA', 'perspectiveB', 'bridgeAgreement', 'aiSynthesis', 'memberUids', 'updatedAt']);
+      allow delete: if isValidId(labId) && isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    // 8. Social Experiences (Events, Concerts, Workshops, Games, Study Circles)
+    match /social_events/{eventId} {
+      allow get: if isValidId(eventId) && isSignedIn() &&
+                    (existing().userId == request.auth.uid || existing().visibility == 'COMMUNITY');
+      allow list: if isSignedIn() &&
+                     (existing().userId == request.auth.uid || existing().visibility == 'COMMUNITY');
+      allow create: if isValidId(eventId) && isSignedIn() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'hostName', 'category', 'title', 'description', 'whenWhere', 'visibility', 'attendeeUids', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'hostName', 'category', 'title', 'description', 'whenWhere', 'visibility', 'attendeeUids', 'createdAt', 'updatedAt']) &&
+                       isValidSocialEvent(incoming());
+      allow update: if isValidId(eventId) && isSignedIn() &&
+                       isValidSocialEvent(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (existing().userId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'description', 'whenWhere', 'visibility', 'updatedAt'])) ||
+                         (existing().visibility == 'COMMUNITY' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['attendeeUids', 'updatedAt']))
+                       );
+      allow delete: if isValidId(eventId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+  }
+}
